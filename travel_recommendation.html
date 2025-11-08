@@ -1,0 +1,345 @@
+<!--
+Save the following HTML as: travel_recommendation.html
+Save the JSON below (after the HTML) as: travel_recommendation_api.json in the same folder.
+
+Open travel_recommendation.html in your browser (or serve it with a simple static server) to run the app.
+
+Note: Replace the image URLs in the JSON with your own images if required.
+-->
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TravelBloom — Travel Recommendations</title>
+  <style>
+    :root{
+      --accent:#ff6f61;
+      --bg:#f7f7fb;
+      --card:#ffffff;
+      --muted:#666;
+      --glass: rgba(255,255,255,0.75);
+      --nav-height:64px;
+      --max-width:1100px;
+      --shadow: 0 6px 20px rgba(16,24,40,0.08);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial;background:var(--bg);color:#111}
+
+    /* NAVBAR */
+    .navbar{
+      height:var(--nav-height);
+      background:linear-gradient(90deg,rgba(255,255,255,0.9), rgba(250,250,255,0.9));
+      display:flex;align-items:center;justify-content:space-between;padding:0 20px;position:sticky;top:0;backdrop-filter: blur(4px);z-index:40;border-bottom:1px solid rgba(0,0,0,0.04)
+    }
+    .nav-left{display:flex;align-items:center;gap:16px}
+    .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
+    .logo .mark{width:36px;height:36px;border-radius:6px;background:var(--accent);display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+    .nav-links{display:flex;gap:12px}
+    .nav-links a{padding:8px 12px;text-decoration:none;border-radius:8px;color:var(--muted)}
+    .nav-links a.active{background:rgba(0,0,0,0.06);color:#111}
+
+    .nav-search{display:flex;align-items:center;gap:8px}
+    .nav-search input{padding:8px 10px;border-radius:8px;border:1px solid rgba(0,0,0,0.08);min-width:220px}
+    .btn{padding:8px 12px;border-radius:8px;border:0;background:var(--accent);color:white;cursor:pointer}
+    .btn.secondary{background:transparent;color:var(--muted);border:1px solid rgba(0,0,0,0.06)}
+
+    /* layout */
+    .container{max-width:var(--max-width);margin:32px auto;padding:0 18px}
+
+    /* HOME */
+    #home{
+      min-height:60vh;border-radius:12px;overflow:hidden;display:grid;grid-template-columns:1fr 420px;gap:20px;align-items:center;padding:32px;background-image:linear-gradient(rgba(8,10,15,0.08), rgba(8,10,15,0.02)), url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=1600&auto=format&fit=crop&ixlib=rb-4.0.3&s=');background-size:cover;background-position:center;color:white
+    }
+    #home .hero{padding:48px;background:linear-gradient(180deg,rgba(0,0,0,0.28),rgba(0,0,0,0.08));border-radius:12px}
+    #home h1{margin:0 0 8px;font-size:36px}
+    #home p{margin:0 0 16px;color:rgba(255,255,255,0.92);line-height:1.4}
+    .home-cta{display:flex;gap:10px}
+
+    /* SOCIAL ICONS */
+    .social-icons{display:flex;gap:8px;margin-top:12px}
+    .social-icons a{width:36px;height:36px;border-radius:8px;background:rgba(255,255,255,0.12);display:inline-flex;align-items:center;justify-content:center;color:white;text-decoration:none}
+
+    /* Results */
+    #resultsWrap{margin-top:18px}
+    .results-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
+    .card{background:var(--card);padding:12px;border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+    .card img{width:100%;height:140px;object-fit:cover;border-radius:8px}
+    .card h4{margin:10px 0 6px}
+    .card p{margin:0;color:var(--muted);font-size:14px}
+
+    /* About and Contact sections */
+    section{background:var(--card);padding:20px;border-radius:12px;box-shadow:var(--shadow);margin-top:20px}
+    .team{display:flex;gap:12px;flex-wrap:wrap}
+    .team .member{flex:1 1 200px;padding:12px;border-radius:10px;background:linear-gradient(180deg,#fff,#fafafa);box-shadow:0 4px 12px rgba(16,24,40,0.04)}
+
+    /* Contact form */
+    form{display:flex;flex-direction:column;gap:10px}
+    input,textarea{padding:10px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);width:100%;font-size:14px}
+    textarea{min-height:120px;resize:vertical}
+
+    /* footer */
+    footer{margin-top:28px;text-align:center;color:var(--muted);padding:18px}
+
+    /* Responsive */
+    @media (max-width:880px){
+      #home{grid-template-columns:1fr;}
+      .nav-search input{min-width:120px}
+    }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-left">
+      <a href="#home" class="logo" data-nav="home" aria-label="TravelBloom logo"><span class="mark">TB</span><strong>TravelBloom</strong></a>
+      <nav class="nav-links" role="navigation" aria-label="Main navigation">
+        <a href="#home" data-nav="home" class="active">Home</a>
+        <a href="#about" data-nav="about">About Us</a>
+        <a href="#contact" data-nav="contact">Contact Us</a>
+      </nav>
+    </div>
+
+    <div class="nav-search" id="navSearch">
+      <input id="searchInput" type="text" placeholder="Search beaches, temples, countries..." aria-label="Search recommendations">
+      <button id="searchBtn" class="btn">Search</button>
+      <button id="clearBtn" class="btn secondary">Reset</button>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- HOME -->
+    <section id="home">
+      <div class="hero">
+        <h1>Find your next destination</h1>
+        <p>TravelBloom recommends beaches, temples, and countries based on your search. Try keywords like <strong>beach</strong>, <strong>temple</strong>, or a country name such as <strong>Japan</strong>.</p>
+        <div class="home-cta">
+          <button id="heroSearchBtn" class="btn">Search Popular</button>
+          <button id="heroClearBtn" class="btn secondary">Clear</button>
+        </div>
+
+        <div id="resultsWrap">
+          <h3 style="color:rgba(255,255,255,0.95);margin-top:20px">Recommendations</h3>
+          <div id="results" class="results-grid"></div>
+        </div>
+
+        <div class="social-icons">
+          <a href="#" title="Instagram">IG</a>
+          <a href="#" title="Facebook">FB</a>
+          <a href="#" title="Twitter">TW</a>
+        </div>
+      </div>
+
+      <aside style="padding:20px;">
+        <div style="background:var(--glass);padding:16px;border-radius:10px;color:#111">
+          <h3 style="margin-top:0">Quick tips</h3>
+          <p style="margin:0 0 8px">Search with simple keywords: <em>beach</em>, <em>temple</em>, or a country. Click <strong>Reset</strong> to clear results.</p>
+          <div id="localTime"></div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="about">
+      <h2>About Us</h2>
+      <p>TravelBloom is a simple travel recommendation demo created to teach fetching JSON data and filtering results with JavaScript. We showcase sample recommendations and how to display them dynamically on a web page.</p>
+
+      <h3>Our Team</h3>
+      <div class="team">
+        <div class="member"><strong>Sanya Sharma</strong><div style="color:var(--muted)">Founder & Designer</div></div>
+        <div class="member"><strong>Rahul Verma</strong><div style="color:var(--muted)">Full-stack Developer</div></div>
+        <div class="member"><strong>Anita Kapoor</strong><div style="color:var(--muted)">Frontend Engineer</div></div>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section id="contact">
+      <h2>Contact Us</h2>
+      <p>Have a question or want to collaborate? Send us a message.</p>
+
+      <form id="contactForm">
+        <input type="text" id="name" placeholder="Your name" required>
+        <input type="email" id="email" placeholder="Your email" required>
+        <textarea id="message" placeholder="Your message"></textarea>
+        <button type="submit" class="btn">Submit</button>
+      </form>
+
+      <div id="contactMsg" style="margin-top:12px;color:var(--muted)"></div>
+    </section>
+
+    <footer>
+      &copy; <span id="year"></span> TravelBloom — Built for the Hands-on Lab
+    </footer>
+  </main>
+
+  <script>
+    // App state
+    const navLinks = document.querySelectorAll('.nav-links a');
+    const searchInput = document.getElementById('searchInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const resultsEl = document.getElementById('results');
+    const resultsWrap = document.getElementById('resultsWrap');
+    const yearEl = document.getElementById('year');
+    const navSearch = document.getElementById('navSearch');
+    const localTimeEl = document.getElementById('localTime');
+
+    yearEl.textContent = new Date().getFullYear();
+
+    // store fetched data
+    let travelData = [];
+
+    // fetch JSON file; if it fails, fall back to embedded sample
+    fetch('travel_recommendation_api.json')
+      .then(r => {
+        if(!r.ok) throw new Error('Network response was not ok');
+        return r.json();
+      })
+      .then(json => {
+        travelData = json.places || json;
+        console.log('Fetched travel data:', travelData);
+      })
+      .catch(err => {
+        console.warn('Could not fetch travel_recommendation_api.json -- using embedded fallback data. Error:', err);
+        // fallback dataset
+        const fallback = {
+          "places": [
+            {"id":1,"name":"Sunny Beach","type":"beach","country":"Australia","imageUrl":"https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=","description":"Golden sands and turquoise water perfect for swimming and sunbathing.","timezone":"Australia/Sydney"},
+            {"id":2,"name":"Coral Cove","type":"beach","country":"Maldives","imageUrl":"https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=","description":"A tranquil cove surrounded by coral reefs ideal for snorkeling.","timezone":"Indian/Maldives"},
+            {"id":3,"name":"Ancient Temple","type":"temple","country":"India","imageUrl":"https://images.unsplash.com/photo-1534258936924-7f30f8f76f99?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=","description":"A historic temple with intricate carvings and peaceful gardens.","timezone":"Asia/Kolkata"},
+            {"id":4,"name":"Lotus Shrine","type":"temple","country":"Japan","imageUrl":"https://images.unsplash.com/photo-1541101767792-f9b2b3b7f1c1?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=","description":"A serene shrine known for its seasonal festivals and architecture.","timezone":"Asia/Tokyo"},
+            {"id":5,"name":"Tokyo Highlights","type":"country","country":"Japan","imageUrl":"https://images.unsplash.com/photo-1549693578-d683be217e58?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=","description":"Experience metropolitan life, temples, and vibrant street food.","timezone":"Asia/Tokyo"},
+            {"id":6,"name":"Swiss Alps Getaway","type":"country","country":"Switzerland","imageUrl":"https://images.unsplash.com/photo-1473186578172-c141e6798cf4?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=","description":"Mountains, lakes and charming alpine villages.","timezone":"Europe/Zurich"}
+          ]
+        };
+        travelData = fallback.places;
+        console.log('Fallback data:', travelData);
+      });
+
+    // Utility: clear results
+    function clearResults(){
+      resultsEl.innerHTML = '';
+      // clear local time area
+      localTimeEl.textContent = '';
+    }
+    clearBtn.addEventListener('click', () => {searchInput.value=''; clearResults();});
+
+    // Helper to create card
+    function makeCard(place){
+      const div = document.createElement('div');
+      div.className = 'card';
+      div.innerHTML = `
+        <img src="${place.imageUrl}" alt="${place.name}">
+        <h4>${place.name}</h4>
+        <p>${place.description}</p>
+        <div style="margin-top:8px;color:var(--muted);font-size:13px">${place.country} • ${place.type}</div>
+      `;
+      return div;
+    }
+
+    // Display results array
+    function displayResults(results){
+      clearResults();
+      if(!results || results.length === 0){
+        resultsEl.innerHTML = '<div style="padding:12px;color:var(--muted)">No results found.</div>';
+        return;
+      }
+      results.forEach(r => resultsEl.appendChild(makeCard(r)));
+    }
+
+    // Match logic — handles pluralization and case-insensitive
+    function searchByKeyword(raw){
+      const q = raw.trim().toLowerCase();
+      if(!q) return [];
+
+      // Beach/temple keywords
+      if(q.includes('beach')){
+        return travelData.filter(p => p.type && p.type.toLowerCase() === 'beach');
+      }
+      if(q.includes('temple')){
+        return travelData.filter(p => p.type && p.type.toLowerCase() === 'temple');
+      }
+
+      // Try match by country name (exact or includes)
+      const countryMatches = travelData.filter(p => p.country && p.country.toLowerCase().includes(q));
+      if(countryMatches.length) return countryMatches;
+
+      // fallback: try name includes
+      const nameMatches = travelData.filter(p => p.name && p.name.toLowerCase().includes(q));
+      return nameMatches;
+    }
+
+    // When user clicks search
+    searchBtn.addEventListener('click', () => {
+      const q = searchInput.value;
+      const results = searchByKeyword(q);
+      displayResults(results);
+
+      // If results contain a timezone and at least one country match, show time for the first one
+      if(results && results.length>0 && results[0].timezone){
+        try{
+          const tz = results[0].timezone;
+          const options = { timeZone: tz, hour12: true, hour: 'numeric', minute: 'numeric', second: 'numeric' };
+          const now = new Date().toLocaleTimeString('en-US', options);
+          localTimeEl.textContent = `Current time in ${results[0].country}: ${now} (${tz})`;
+        }catch(e){
+          console.warn('Could not compute time for timezone', e);
+        }
+      }
+    });
+
+    // allow pressing Enter in search input
+    searchInput.addEventListener('keydown', (ev) => { if(ev.key === 'Enter'){ ev.preventDefault(); searchBtn.click(); } });
+
+    // Hero quick buttons
+    document.getElementById('heroSearchBtn').addEventListener('click', ()=>{ searchInput.value='beach'; searchBtn.click(); });
+    document.getElementById('heroClearBtn').addEventListener('click', ()=>{ searchInput.value=''; clearResults(); });
+
+    // Simple SPA navigation: highlight active nav and show/hide search controls on About page
+    function setActiveNav(name){
+      navLinks.forEach(a=>{
+        if(a.dataset.nav === name) a.classList.add('active'); else a.classList.remove('active');
+      });
+
+      // hide search when in about page per task requirement
+      if(name === 'about' || name === 'contact'){
+        navSearch.style.display = 'none';
+      } else {
+        navSearch.style.display = 'flex';
+      }
+    }
+
+    // On hash change, update active nav. Default to home
+    function handleHash(){
+      const hash = location.hash.replace('#','') || 'home';
+      setActiveNav(hash);
+      // scroll to element smoothly
+      document.getElementById(hash).scrollIntoView({behavior:'smooth'});
+    }
+    window.addEventListener('hashchange', handleHash);
+    // initial
+    if(!location.hash) location.hash = '#home';
+    handleHash();
+
+    // Contact form submit
+    document.getElementById('contactForm').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const name = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const message = document.getElementById('message').value.trim();
+      if(!name || !email){
+        document.getElementById('contactMsg').textContent = 'Please provide your name and email.';
+        return;
+      }
+      document.getElementById('contactMsg').textContent = 'Thank you — your message has been received (demo).';
+      e.target.reset();
+    });
+
+    // Accessibility: focus outlines
+    document.addEventListener('keyup', (e)=>{ if(e.key === 'Tab') document.body.classList.add('show-focus'); });
+  </script>
+
+</body>
+</html>
+
